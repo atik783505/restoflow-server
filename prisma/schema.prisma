@@ -1,4 +1,7 @@
-generator client { provider = "prisma-client-js" }
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
 datasource db { provider = "mongodb"; url = env("DATABASE_URL") }
 enum Role { SUPER_ADMIN ADMIN COUNTER GENERAL }
 enum OrderStatus { PAID VOIDED REFUNDED }

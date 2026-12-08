@@ -1,6 +1,6 @@
 require('dotenv').config();
 const bcrypt=require('bcryptjs'); const prisma=require('./prisma');
-async function main(){
+async function seed(){
  const hash=await bcrypt.hash('Admin123!',10);
  const counterHash=await bcrypt.hash('Counter123!',10);
  const superHash=await bcrypt.hash('Super123!',10);
@@ -22,6 +22,8 @@ async function main(){
    await prisma.diningTable.upsert({where:{branchId_code:{branchId:branch.id,code:'T-0'+i}},update:{},create:{branchId:branch.id,code:'T-0'+i,capacity:4}});
  }
  console.log('Seeded. Tenant ID (use as NEXT_PUBLIC_TENANT_ID):',tenant.id);
+ return tenant.id;
  console.log('Demo logins: super@restoflow.app/Super123!  admin@demo.com/Admin123!  counter@demo.com/Counter123!');
 }
-main().finally(()=>prisma.$disconnect());
+if(require.main===module){ seed().finally(()=>prisma.$disconnect()); }
+module.exports={seed};
