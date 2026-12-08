@@ -9,8 +9,6 @@ app.use(cors({origin:(origin,cb)=>{
 app.use(express.json());
 app.get('/',(req,res)=>res.json({ok:true,service:'restoflow-api'}));
 app.get('/api/health',(req,res)=>res.json({ok:true,service:'restoflow-api'}));
-app.post('/api/seed-temp',async(req,res)=>{
-  if(!process.env.SEED_SECRET||req.headers['x-seed-secret']!==process.env.SEED_SECRET) return res.status(403).json({error:'Forbidden'});
   try{ const tenantId=await require('./seed').seed(); res.json({ok:true,tenantId}); }
   catch(e){ console.error(e); res.status(500).json({error:'Seed failed'}); }
 });
