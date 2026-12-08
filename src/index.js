@@ -9,9 +9,6 @@ app.use(cors({origin:(origin,cb)=>{
 app.use(express.json());
 app.get('/',(req,res)=>res.json({ok:true,service:'restoflow-api'}));
 app.get('/api/health',(req,res)=>res.json({ok:true,service:'restoflow-api'}));
-  try{ const tenantId=await require('./seed').seed(); res.json({ok:true,tenantId}); }
-  catch(e){ console.error(e); res.status(500).json({error:'Seed failed'}); }
-});
 app.use('/api/auth',require('./routes/auth').router);
 app.use('/api/super',require('./routes/super'));
 app.use('/api/tenants',require('./routes/tenant'));
