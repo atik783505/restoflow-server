@@ -1,0 +1,134 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "mongodb"; url = env("DATABASE_URL") }
+enum Role { SUPER_ADMIN ADMIN COUNTER GENERAL }
+enum OrderStatus { PAID VOIDED REFUNDED }
+enum PaymentMethod { CASH BKASH NAGAD CARD }
+enum BookingStatus { BOOKED SEATED COMPLETED CANCELLED }
+enum FeeType { ADVANCE CHARGE }
+model Tenant {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+  logoUrl String
+  hqAddress String
+  slogan String?
+  subdomain String @unique
+  createdAt DateTime @default(now())
+  branches Branch[]
+  users User[]
+  menuItems MenuItem[]
+}
+model Branch {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId String @db.ObjectId
+  tenant Tenant @relation(fields:[tenantId],references:[id])
+  name String
+  address String?
+  phone String?
+  isArchived Boolean @default(false)
+  createdAt DateTime @default(now())
+  users User[]
+  tables DiningTable[]
+  orders Order[]
+  bookings Booking[]
+  @@index([tenantId])
+}
+model User {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId String? @db.ObjectId
+  tenant Tenant? @relation(fields:[tenantId],references:[id])
+  branchId String? @db.ObjectId
+  branch Branch? @relation(fields:[branchId],references:[id])
+  role Role
+  name String
+  email String? @unique
+  passwordHash String?
+  phone String?
+  homeAddress String?
+  designation String?
+  notes String?
+  avatarUrl String?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  orders Order[] @relation("CounterOrders")
+  @@index([tenantId, role])
+  @@index([branchId])
+}
+model MenuItem {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  tenantId String @db.ObjectId
+  tenant Tenant @relation(fields:[tenantId],references:[id])
+  name String
+  category String
+  basePrice Float
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@index([tenantId, isActive])
+}
+model DiningTable {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  branchId String @db.ObjectId
+  branch Branch @relation(fields:[branchId],references:[id])
+  code String
+  capacity Int @default(4)
+  isActive Boolean @default(true)
+  bookings Booking[]
+  @@unique([branchId, code])
+}
+model Order {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  branchId String @db.ObjectId
+  branch Branch @relation(fields:[branchId],references:[id])
+  counterUserId String? @db.ObjectId
+  counterUser User? @relation("CounterOrders",fields:[counterUserId],references:[id])
+  counterNameSnapshot String?
+  customerPhone String?
+  subtotal Float
+  total Float
+  status OrderStatus @default(PAID)
+  voidReason String?
+  receiptNumber String @unique
+  receiptSeq Int @unique
+  createdAt DateTime @default(now())
+  items OrderItem[]
+  payments Payment[]
+  @@index([branchId, createdAt])
+}
+model OrderItem {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  orderId String @db.ObjectId
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  menuItemId String? @db.ObjectId
+  nameSnapshot String
+  unitPriceSnapshot Float
+  quantity Int
+  lineTotal Float
+}
+model Payment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  orderId String @db.ObjectId
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  method PaymentMethod
+  amount Float
+}
+model Booking {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  branchId String @db.ObjectId
+  branch Branch @relation(fields:[branchId],references:[id])
+  tableId String @db.ObjectId
+  table DiningTable @relation(fields:[tableId],references:[id])
+  customerName String?
+  customerPhone String?
+  startAt DateTime
+  endAt DateTime
+  feeAmount Float @default(0)
+  feeType FeeType?
+  status BookingStatus @default(BOOKED)
+  createdAt DateTime @default(now())
+  @@index([tableId, startAt, endAt])
+  @@index([branchId, createdAt])
+}
+model ReceiptCounter {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  key String @unique
+  seq Int @default(0)
+}
